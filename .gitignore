@@ -1,0 +1,16 @@
+/dist/
+/data/
+*.key
+*.exe
+/relaypilot
+*.env
+.env
+*.log
+*.state
+*.pem
+*.crt
+*.auth
+routes.json
+
+/node_modules/
+/demo.png

@@ -1,0 +1,270 @@
+//go:build integration
+
+package main
+
+import (
+	"bytes"
+	"context"
+	"io"
+	"net"
+	"net/http/httptest"
+	"os"
+	"testing"
+	"time"
+
+	"tailscale.com/derp/derpserver"
+	"tailscale.com/envknob"
+	_ "tailscale.com/feature/relayserver" // Registers the real UDP relay extension for the test server.
+	"tailscale.com/ipn"
+	"tailscale.com/net/netns"
+	"tailscale.com/net/stun/stuntest"
+	"tailscale.com/tailcfg"
+	"tailscale.com/tsnet"
+	"tailscale.com/tstest/integration/testcontrol"
+	"tailscale.com/types/key"
+	"tailscale.com/types/logger"
+)
+
+// The controller normally re-execs its own binary. In integration tests the
+// executable is the Go test runner, so dispatch worker subprocesses to main.
+func init() {
+	if os.Getenv("RELAYPILOT_INTEGRATION_WORKER") == "1" && len(os.Args) > 1 && os.Args[1] == "--worker" {
+		netns.SetEnabled(false)
+		main()
+		os.Exit(0)
+	}
+}
+
+type loopbackSTUN struct{}
+
+func (loopbackSTUN) ListenPacket(ctx context.Context, network, _ string) (net.PacketConn, error) {
+	var lc net.ListenConfig
+	return lc.ListenPacket(ctx, network, "127.0.0.1:0")
+}
+
+// Local control plane, DERP and STUN. No credentials, account, TUN device or
+// existing tailscaled instance are required.
+func isolatedControl(t *testing.T) string {
+	t.Helper()
+	for _, name := range []string{
+		"TS_AUTHKEY", "TS_AUTH_KEY", "TS_CLIENT_ID", "TS_CLIENT_SECRET", "TS_ID_TOKEN",
+		"RELAYPILOT_AUTO_KEY_FILE", "RELAYPILOT_RELAY_KEY_FILE",
+		"TS_AUDIENCE", "RELAYPILOT_AUTHKEY_FILE", "TS_DEBUG_ALWAYS_USE_DERP", "TS_DEBUG_NEVER_DIRECT_UDP",
+	} {
+		envknob.SetenvForTest(t, name, "")
+	}
+	for _, name := range []string{
+		"IN_TS_TEST", "TS_NO_LOGS_NO_SUPPORT", "TS_PANIC_IF_HIT_MAIN_CONTROL", "TS_DISABLE_PORTMAPPER",
+		"TS_ASSUME_NETWORK_UP_FOR_TEST", "TS_DEBUG_OMIT_LOCAL_ADDRS", "RELAYPILOT_INTEGRATION_WORKER",
+	} {
+		envknob.SetenvForTest(t, name, "1")
+	}
+	netns.SetEnabled(false)
+	t.Cleanup(func() { netns.SetEnabled(true) })
+	stun, cleanup := stuntest.ServeWithPacketListener(t, loopbackSTUN{})
+	t.Cleanup(cleanup)
+	derp := derpserver.New(key.NewNode(), logger.Discard)
+	t.Cleanup(func() { derp.Close() })
+	https := httptest.NewTLSServer(derpserver.Handler(derp))
+	t.Cleanup(https.Close)
+	node := &tailcfg.DERPNode{
+		Name: "1a", RegionID: 1, HostName: "127.0.0.1", IPv4: "127.0.0.1", IPv6: "none",
+		STUNPort: stun.Port, STUNTestIP: "127.0.0.1",
+		DERPPort: https.Listener.Addr().(*net.TCPAddr).Port, InsecureForTests: true,
+	}
+	control := &testcontrol.Server{
+		DERPMap: &tailcfg.DERPMap{Regions: map[tailcfg.DERPRegionID]*tailcfg.DERPRegion{
+			1: {RegionID: 1, RegionCode: "local", Nodes: []*tailcfg.DERPNode{node}},
+		}},
+		PeerRelayGrants: true,
+		AllOnline:       true,
+		Logf:            logger.Discard,
+	}
+	control.HTTPTestServer = httptest.NewUnstartedServer(control)
+	control.HTTPTestServer.Start()
+	t.Cleanup(control.HTTPTestServer.Close)
+	url := control.HTTPTestServer.URL
+	t.Setenv("TS_NETCHECK_GENERATE_204_URL", url+"/generate_204")
+	t.Setenv("TS_CONTROL_URL", url)
+	t.Setenv("RELAYPILOT_CONTROL_URL", url)
+	return url
+}
+
+func TestRelayIntegration(t *testing.T) {
+	url := isolatedControl(t)
+	ctx, cancel := context.WithTimeout(t.Context(), 110*time.Second)
+	t.Cleanup(cancel)
+	node := func(name string) (*tsnet.Server, string) {
+		t.Helper()
+		s := &tsnet.Server{Dir: t.TempDir(), Hostname: name, ControlURL: url, UserLogf: logger.Discard}
+		t.Cleanup(func() { s.Close() })
+		st, err := s.Up(ctx)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		return s, st.TailscaleIPs[0].String()
+	}
+	relay, _ := node("test-relay")
+	lc, err := relay.LocalClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	enableRelay := func(enabled bool) {
+		t.Helper()
+		mp := &ipn.MaskedPrefs{RelayServerPortSet: true}
+		if enabled {
+			mp.RelayServerPort = new(uint16)
+		}
+		if _, err := lc.EditPrefs(ctx, mp); err != nil {
+			t.Fatal(err)
+		}
+	}
+	enableRelay(true)
+	target, targetIP := node("echo-target")
+	listener, err := target.Listen("tcp", ":22000")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { listener.Close() })
+	targetClient, err := target.LocalClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	go func() {
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			go func() {
+				defer conn.Close()
+				io.Copy(conn, conn)
+			}()
+		}
+	}()
+
+	worker := func(name string, noDirect bool) *workerClient {
+		t.Helper()
+		w, err := startWorker(ctx, t.TempDir(), name, noDirect)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { w.Close() })
+		return w
+	}
+	normal := worker("test-normal", false)
+	special := worker("test-no-direct", true)
+
+	r := makeRoute(ctx, Rule{
+		Target: targetIP, Port: 22000, Mode: "prefer-relay", Enabled: true,
+	}, map[string]channel{"auto": normal, "relay": special})
+	t.Cleanup(r.stop)
+	waitPath := func(want, specialPath string) {
+		t.Helper()
+		// magicsock spaces relay discovery attempts at least 30s apart.
+		deadline := time.Now().Add(48 * time.Second)
+		for ctx.Err() == nil && time.Now().Before(deadline) {
+			r.probe(false)
+			v := r.snapshot()
+			if v.Active == want && v.Auto.Path == "direct" && v.Relay.Path == specialPath {
+				t.Logf("normal=%s special=%s selected=%s", v.Auto.Path, v.Relay.Path, v.Active)
+				return
+			}
+			time.Sleep(150 * time.Millisecond)
+		}
+		v := r.snapshot()
+		t.Fatalf("expected selected=%s with normal=direct special=%s, got %s with %s and %s", want, specialPath, v.Active, v.Auto.Path, v.Relay.Path)
+	}
+	local, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { local.Close() })
+	payload := bytes.Repeat([]byte("relaypilot-loopback\x00"), 4096)
+	echo := func(want string) net.Conn {
+		t.Helper()
+		c, err := net.DialTimeout("tcp4", local.Addr().String(), time.Second)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { c.Close() })
+		down, err := local.Accept()
+		if err != nil {
+			t.Fatal(err)
+		}
+		go r.serve(down)
+		c.SetDeadline(time.Now().Add(12 * time.Second))
+		if _, err := c.Write(payload); err != nil {
+			t.Fatalf("%s TCP write: %v", want, err)
+		}
+		got := make([]byte, len(payload))
+		if _, err := io.ReadFull(c, got); err != nil || !bytes.Equal(payload, got) {
+			t.Fatalf("%s TCP echo mismatch (err %v)", want, err)
+		}
+		if v := r.snapshot(); v.Active != want {
+			t.Fatalf("unexpected TCP fallback to %s", v.Active)
+		}
+		c.SetDeadline(time.Time{})
+		// Check independently at the receiving end that the TCP payload
+		// traversed the expected identity and transport.
+		via, err := r.workers[want].Status(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		st, err := targetClient.Status(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range st.Peer {
+			if len(p.TailscaleIPs) > 0 && p.TailscaleIPs[0].String() == via.IP && p.RxBytes >= int64(len(payload)) {
+				if (want == "auto" && p.CurAddr != "") || (want == "relay" && p.PeerRelay != "") {
+					return c
+				}
+			}
+		}
+		t.Fatalf("target did not confirm expected path via %s", want)
+		return nil
+	}
+
+	// Both paths work. The preferred channel must carry the application
+	// payload, not just the discovery probes.
+	waitPath("relay", "peer-relay")
+	old := echo("relay")
+	assertForwarded := func() {
+		t.Helper()
+		sessions, err := lc.DebugPeerRelaySessions(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, s := range sessions.Sessions {
+			if s.Client1.BytesTx >= uint64(len(payload)) && s.Client2.BytesTx >= uint64(len(payload)) {
+				t.Logf("peer relay forwarded %d+%d bytes", s.Client1.BytesTx, s.Client2.BytesTx)
+				return
+			}
+		}
+		t.Fatalf("relay did not carry the TCP payload in both directions (%d sessions)", len(sessions.Sessions))
+	}
+
+	assertForwarded()
+	assertRetired := func(c net.Conn) {
+		t.Helper()
+		c.SetReadDeadline(time.Now().Add(time.Second))
+		if _, err := c.Read(make([]byte, 1)); err != io.EOF {
+			t.Fatalf("old stream should be closed, got %v", err)
+		}
+	}
+
+	// Disable only the test relay. The dedicated worker can still use
+	// DERP. The controller should instead pick direct and retire the stream.
+	enableRelay(false)
+	waitPath("auto", "derp")
+	assertRetired(old)
+	direct := echo("auto")
+
+	// The dedicated worker must rediscover the relay without intervention.
+	enableRelay(true)
+	waitPath("relay", "peer-relay")
+	assertRetired(direct)
+	echo("relay").Close()
+	assertForwarded()
+}
