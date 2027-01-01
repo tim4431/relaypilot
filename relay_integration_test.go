@@ -9,6 +9,8 @@ import (
 	"net"
 	"net/http/httptest"
 	"os"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -194,58 +196,100 @@ func TestRelayIntegration(t *testing.T) {
 		}
 		go r.serve(down)
 		c.SetDeadline(time.Now().Add(12 * time.Second))
-		if _, err := c.Write(payload); err != nil {
-			t.Fatalf("%s TCP write: %v", want, err)
+		roundTrip := func(data []byte) {
+			t.Helper()
+			if _, err := c.Write(data); err != nil {
+				t.Fatalf("%s TCP write: %v", want, err)
+			}
+			got := make([]byte, len(data))
+			if _, err := io.ReadFull(c, got); err != nil || !bytes.Equal(data, got) {
+				t.Fatalf("%s TCP echo mismatch (err %v)", want, err)
+			}
+			if v := r.snapshot(); v.Active != want {
+				t.Fatalf("unexpected TCP fallback to %s", v.Active)
+			}
 		}
-		got := make([]byte, len(payload))
-		if _, err := io.ReadFull(c, got); err != nil || !bytes.Equal(payload, got) {
-			t.Fatalf("%s TCP echo mismatch (err %v)", want, err)
-		}
-		if v := r.snapshot(); v.Active != want {
-			t.Fatalf("unexpected TCP fallback to %s", v.Active)
-		}
-		c.SetDeadline(time.Time{})
-		// Check independently at the receiving end that the TCP payload
-		// traversed the expected identity and transport.
+
 		via, err := r.workers[want].Status(ctx)
 		if err != nil {
 			t.Fatal(err)
 		}
-		st, err := targetClient.Status(ctx)
-		if err != nil {
-			t.Fatal(err)
+		// A successful outbound discovery probe can precede the reverse
+		// path switching away from DERP. Let both ends converge on this
+		// stream before taking the baseline for the measured payload.
+		type sample struct {
+			rx       int64
+			vni      string
+			tx1, tx2 uint64
 		}
-		for _, p := range st.Peer {
-			if len(p.TailscaleIPs) > 0 && p.TailscaleIPs[0].String() == via.IP && p.RxBytes >= int64(len(payload)) {
-				if (want == "auto" && p.CurAddr != "") || (want == "relay" && p.PeerRelay != "") {
-					return c
-				}
+		measure := func() (sample, bool) {
+			t.Helper()
+			st, err := targetClient.Status(ctx)
+			if err != nil {
+				t.Fatal(err)
 			}
+			for _, p := range st.Peer {
+				if len(p.TailscaleIPs) == 0 || p.TailscaleIPs[0].String() != via.IP {
+					continue
+				}
+				m := sample{rx: p.RxBytes}
+				if want == "auto" {
+					return m, p.CurAddr != ""
+				}
+				_, m.vni, _ = strings.Cut(p.PeerRelay, ":vni:")
+				if m.vni == "" {
+					return m, false
+				}
+				// Multiple pairs can be negotiating at once. Count only the
+				// relay session the target reports for the selected worker.
+				status, err := lc.DebugPeerRelaySessions(ctx)
+				if err != nil {
+					t.Fatal(err)
+				}
+				for _, s := range status.Sessions {
+					if strconv.FormatUint(uint64(s.VNI), 10) == m.vni {
+						m.tx1, m.tx2 = s.Client1.BytesTx, s.Client2.BytesTx
+						return m, true
+					}
+				}
+				return m, false
+			}
+			return sample{}, false
 		}
-		t.Fatalf("target did not confirm expected path via %s", want)
-		return nil
+
+		var before, after sample
+		deadline := time.Now().Add(5 * time.Second)
+		for {
+			roundTrip([]byte("warmup"))
+			var ready bool
+			before, ready = measure()
+			if ready {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("target did not confirm path via %s: %+v", want, before)
+			}
+			time.Sleep(100 * time.Millisecond)
+		}
+		roundTrip(payload)
+		after, ready := measure()
+		if !ready || after.rx-before.rx < int64(len(payload)) {
+			t.Fatalf("target did not confirm full payload via %s: before=%+v after=%+v", want, before, after)
+		}
+		if want == "relay" {
+			if after.vni != before.vni || after.tx1 < before.tx1+uint64(len(payload)) || after.tx2 < before.tx2+uint64(len(payload)) {
+				t.Fatalf("relay did not carry %d bytes both ways: before=%+v after=%+v", len(payload), before, after)
+			}
+			t.Logf("peer relay forwarded %d+%d bytes for %d-byte echo", after.tx1-before.tx1, after.tx2-before.tx2, len(payload))
+		}
+		c.SetDeadline(time.Time{})
+		return c
 	}
 
 	// Both paths work. The preferred channel must carry the application
 	// payload, not just the discovery probes.
 	waitPath("relay", "peer-relay")
 	old := echo("relay")
-	assertForwarded := func() {
-		t.Helper()
-		sessions, err := lc.DebugPeerRelaySessions(ctx)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, s := range sessions.Sessions {
-			if s.Client1.BytesTx >= uint64(len(payload)) && s.Client2.BytesTx >= uint64(len(payload)) {
-				t.Logf("peer relay forwarded %d+%d bytes", s.Client1.BytesTx, s.Client2.BytesTx)
-				return
-			}
-		}
-		t.Fatalf("relay did not carry the TCP payload in both directions (%d sessions)", len(sessions.Sessions))
-	}
-
-	assertForwarded()
 	assertRetired := func(c net.Conn) {
 		t.Helper()
 		c.SetReadDeadline(time.Now().Add(time.Second))
@@ -266,5 +310,4 @@ func TestRelayIntegration(t *testing.T) {
 	waitPath("relay", "peer-relay")
 	assertRetired(direct)
 	echo("relay").Close()
-	assertForwarded()
 }

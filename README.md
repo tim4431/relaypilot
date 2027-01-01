@@ -1,84 +1,108 @@
 # RelayPilot
 
-按客户端为 Syncthing 或其他 TCP 服务选择 Tailscale 路径。默认优先使用 **Peer Relay**，中继失效后回到直连，两者都不可用时保留 DERP。中继恢复后可以自动切回。支持 Linux、Windows 和 Docker Compose。
+为每台 Syncthing 客户端单独选择 Tailscale 路径。默认优先使用 **Peer Relay**，中继不可用时尝试直连，两者都不可用时保留 DERP。中继恢复后自动切回。也可以让某些设备始终使用 Tailscale 默认选路，或按延迟选择。
 
-RelayPilot 是独立的应用代理。它只控制发给本地监听端口的 TCP 流，不会修改宿主机 tailscaled、系统路由或防火墙。两个独立的 [tsnet](https://tailscale.com/docs/reference/tsnet-server-api) 进程使用两个节点身份，分别观察禁直连和标准选路下的可用路径。这是实验性实现，依赖 Tailscale 的内部调试变量。
+RelayPilot 在发起连接的一端运行，只处理交给它的 TCP 流量。支持 Windows、Linux 和 Docker。无需修改宿主机的 Tailscale、路由或防火墙。
 
-![RelayPilot 演示界面，使用模拟节点和示例地址](docs/demo.png)
+![使用模拟设备展示的 RelayPilot 路径控制台](docs/demo.png)
 
-## 启动
+[展开查看双通道](docs/detail.png) · [手机界面](docs/mobile.png)
 
-从 [Releases](https://github.com/tim4431/relaypilot/releases) 下载对应系统的压缩包并解压，或从源码编译。打开 <http://127.0.0.1:18787/> 查看中文控制台。
+## Docker 快速启动
 
-| 环境 | 命令 |
-|---|---|
-| Windows PowerShell | `.\relaypilot.exe` |
-| Linux | `./relaypilot` |
-| 只体验界面，不注册节点 | 在程序后加 `--demo` |
-| 本地编译 | Go 1.27.4 或更高版本，执行 `go build .` |
-
-### Docker Compose 与 Syncthing
+新安装只需 Docker Compose 和一份 [compose.yaml](https://raw.githubusercontent.com/tim4431/relaypilot/v0.2.0/compose.yaml)。它会启动 RelayPilot 和一个独立的 Syncthing 实例。**已经部署过 RelayPilot 或已有 Syncthing 数据的用户，请先看下方的迁移说明。**
 
 ~~~sh
-git clone https://github.com/tim4431/relaypilot.git
-cd relaypilot
-docker compose up -d --build
+mkdir relaypilot && cd relaypilot &&
+curl -fL https://raw.githubusercontent.com/tim4431/relaypilot/v0.2.0/compose.yaml -o compose.yaml &&
+docker compose up -d &&
 docker compose ps
 ~~~
 
-- [RelayPilot](http://127.0.0.1:18787/) 和 [Syncthing](http://127.0.0.1:18384/) 仅发布到宿主回环地址。先给 Syncthing GUI 设置密码。示例创建独立的 Syncthing 实例和数据卷，不会自动导入已有配对与文件。
-- 已有 Syncthing 时，可将 `relaypilot` 服务加入同一 Compose 网络，保留一个固定的代理地址。示例使用 `172.29.247.11`。如与其他网络冲突，请同时修改子网、容器地址和 `--listen-host`。转发端口不需要发布到公网。
-- 只启动代理可用 `docker compose up -d --build relaypilot`。单独体验界面可先设置环境变量 `RELAYPILOT_DEMO=true`。演示模式不会监听任何转发端口，退出后不会保存模拟数据。
-- 下载 Linux amd64 预编译包后，也可以把二进制放到 `dist/relaypilot`，确保可执行，在相同架构的 Linux 容器中使用 `ARTIFACT=prebuilt docker compose up -d --build`。默认 Dockerfile 从源码构建。
-- 停止时使用 `docker compose down`。保留命名卷，其中存有注册身份、规则和 Syncthing 数据。
+打开 [RelayPilot 控制台](http://127.0.0.1:18787/) 和 [Syncthing 管理页](http://127.0.0.1:18384/)。请先为 Syncthing 设置管理密码。两个容器共享网络命名空间，Syncthing 可直接通过 `127.0.0.1` 访问代理。只向宿主回环地址发布管理端口，无需发布各设备的代理端口。
 
-## 首次接入
+[GHCR 镜像](https://github.com/tim4431/relaypilot/pkgs/container/relaypilot) 提供 `ghcr.io/tim4431/relaypilot:0.2.0` 和 `:latest`，支持 `linux/amd64` 与 `linux/arm64`。示例固定使用 0.2.0。停止项目用 `docker compose down`，保留命名卷。**不要加 `-v`**，卷内有登录身份、转发规则和同步数据。
 
-1. 在控制台分别登录 `relaypilot-auto` 和 `relaypilot-relay`，加入与目标、Peer Relay 相同的 tailnet。需要审批时等待两个节点均已连接。可以使用完全独立于宿主 Tailscale 的身份。
-2. 两个节点都要获得访问目标 TCP 端口的权限。确保已有 Peer Relay 的 UDP 端点对通信双方可达，且中继授权覆盖新节点或对应目标。参考 [Peer Relay 设置和 grants](https://tailscale.com/docs/features/peer-relay)。单独授予中继能力不会授予访问业务端口的权限。
-3. 在“添加客户端”里选择目标设备的 Tailscale IPv4、远端端口和唯一的本地监听端口。只接受 100.64.0.0/10 范围内的真实 Tailscale 对端。代理会在实际拨号前检查当前节点的对端表。
-4. 在**发起同步的 Syncthing** 中，编辑对应远程设备的“高级 → 地址”，只保留控制台显示的一个 TCP 地址，去掉 `dynamic`、QUIC 和其他候选。为该设备设置“操作 → 高级 → 设备 → Allowed Networks”，仅允许实际代理地址的 /32，限制反向连接绕过代理。远端应允许来自两个 Tailscale 身份的 TCP 连接。两端仍使用原有 Syncthing Device ID 和 TLS。
-5. 暂停再恢复该设备，传输测试文件。对照本面板的连接数、累计流量和 Syncthing 的连接地址。后续修改路由策略只需操作本面板。其他设备可以保持各自的原有配置。
-
-| 示例客户端 | 目标 | Compose 中的 Syncthing 设备地址 | 本机原生设备地址 |
-|---|---|---|---|
-| 远程 NAS | `100.80.0.21:22000` | `tcp://172.29.247.11:23001` | `tcp://127.0.0.1:23001` |
-| 工作站 | `100.80.0.22:22000` | `tcp://172.29.247.11:23002` | `tcp://127.0.0.1:23002` |
-
-上表示例的 Allowed Networks 在 Compose 中为 `172.29.247.11/32`，原生同机运行时为 `127.0.0.1/32`。请按实际部署确认地址。参见 [Syncthing 网络限制](https://docs.syncthing.net/advanced/device-allowednetworks.html)。
-
-## 选路行为
-
-| 策略 | 工作方式 |
-|---|---|
-| 优先 Peer Relay | 比较两个通道的探测结果，按 Peer Relay → 直连 → DERP 排序。首次 TCP 拨号失败还会尝试另一通道。 |
-| 最低延迟 | 比较两个通道的探测 RTT，包含 DERP。切换要求新通道延迟至少降低约 15%。 |
-| Tailscale 自动选路 | 只通过标准通道转发，由 Tailscale 选择路径。 |
-| 禁止直连 | 只通过设有 `TS_DEBUG_NEVER_DIRECT_UDP=true` 的通道转发。Peer Relay 不可用时仍可能走 DERP。 |
-
-**切换会关闭该规则原有 TCP 流。** 连接由 Syncthing 等客户端重新建立，不支持无缝迁移。默认每轮探测完成后等 15 秒，连续两次选中新通道才自动切换。手动探测可立即改变选择。首选通道 TCP 拨号失败而另一通道成功时，会有 45 秒冷却期。Tailscale 自身也需要重新发现中继，恢复可能要几十秒或更长。
-
-面板每 3 秒更新。路径标签是 Tailscale 探测的结果，连接数和累计字节是应用代理的实测值。空闲时也有少量探测流量。流量计数随规则重建或程序重启归零。当前不主动跑带宽测试，不按带宽排名，不强制指定一台中继，不接管 UDP、QUIC 或设备间其他流量。
-
-Tailscale 仍可能在同一通道内切换底层路径。[调试变量](https://github.com/tailscale/tailscale/blob/v1.106.6/wgengine/magicsock/debugknobs.go#L63-L66) 没有兼容性保证。请勿将路径偏好当作安全隔离或禁止 DERP 的机制。升级后请复测。
-
-## 管理和存储
-
-- `--dir` 控制私有状态目录，默认在系统用户配置目录的 relaypilot 子目录，容器使用 /data。该目录包含两个节点身份和 routes.json，请不要公开、提交或复用为多个并行实例。
-- `--listen-host` 控制 TCP 转发监听地址，原生默认 127.0.0.1。只把监听端口交给可信应用使用。不要绑定到不受信任的网络。
-- `--interval=15s` 控制探测间隔，支持 3s 到 10m。`--hostname` 设置节点名称前缀。
-- 默认用浏览器完成两次登录。无人值守环境可分别设置 `RELAYPILOT_AUTO_KEY_FILE` 和 `RELAYPILOT_RELAY_KEY_FILE` 指向仅进程可读的注册密钥文件，容器中需自行只读挂载。已有节点身份优先使用持久化数据。
-- 面板默认仅供受信任的单用户本机使用，能显示登录链接并更改代理规则。多用户机器建议设置 `RELAYPILOT_PASSWORD_FILE` 指向至少 12 字节的私有密码文件，以用户名 `admin` 登录。不要在公网发布面板。远程管理可用 SSH 本地端口转发。
-- 应用不要求挂载 Docker socket、宿主 tailscaled socket 或 /dev/net/tun。运行环境应支持普通用户进程及 UDP 出站连接。
-
-## 测试
+只想体验界面时，可单独启动演示容器。它不会注册节点、创建真实转发或保存模拟规则。
 
 ~~~sh
+docker run --rm -p 127.0.0.1:18787:18787 -e RELAYPILOT_DEMO=true ghcr.io/tim4431/relaypilot:0.2.0
+~~~
+
+## Windows 和 Linux
+
+从 [Releases](https://github.com/tim4431/relaypilot/releases) 下载对应系统的压缩包并解压。在 PowerShell 中运行 `.\relaypilot.exe`，在 Linux 中运行 `./relaypilot`。打开 <http://127.0.0.1:18787/>。加上 `--demo` 可体验演示模式。原生程序与 Syncthing 在同一台机器上运行时，代理地址与新版 Compose 相同。
+
+## 接入第一台设备
+
+假设本地 Syncthing 要连接远程 NAS，NAS 的 Tailscale IPv4 为 `100.80.0.21`，同步端口为 TCP 22000。
+
+1. 在控制台分别登录 `relaypilot-auto` 和 `relaypilot-relay`，让两个节点加入 NAS 和 Peer Relay 所在的 tailnet。按需批准新节点。
+2. 允许两个节点访问 NAS 的 TCP 22000。检查 [Peer Relay 授权和 UDP 端口](https://tailscale.com/docs/features/peer-relay)，确认中继授权覆盖新节点或目标，且双方均可访问中继实际监听的 UDP 端点。中继授权与业务端口权限需要分别配置。
+3. 点击「添加客户端」，填写 NAS 的地址 `100.80.0.21`、目标端口 `22000` 和本地监听端口 `23001`。保留默认的优先 Peer Relay 策略，保存后点击复制地址。每个目标分配一个未使用的本地端口，例如下一台用 `23002`。
+4. 在**发起连接的 Syncthing** 中，编辑 NAS 对应的远程设备。将「高级 → 地址」改为刚复制的 `tcp://127.0.0.1:23001`，移除 `dynamic`、QUIC 和其他候选。再到「操作 → 高级 → 设备」找到该设备的 `Allowed Networks`，只填 `127.0.0.1/32`，限制其他来源反向连入。此设置仅用于该设备，详见 [Syncthing 网络限制](https://docs.syncthing.net/advanced/device-allowednetworks.html)。
+5. 暂停再恢复该设备，传输一个测试文件。确认 Syncthing 显示代理地址，控制台的连接数和流量也在变化。两端仍使用原有 Syncthing Device ID 和 TLS。以后切换策略只需操作 RelayPilot。
+
+目标必须是当前通道中可见的 Tailscale 对端，使用 `100.64.0.0/10` 范围内的 IPv4。远端若设置了来源限制，需允许两个 RelayPilot 节点的 Tailscale 地址。
+
+## 查看路径与切换策略
+
+按名称、IP 或端口搜索设备，或用路径筛选查看哪些设备正在使用 Peer Relay、直连或 DERP。点击设备行末的展开按钮，对比中继通道与标准通道的最近探测结果和往返延迟。路径来自采样，连接数和累计流量来自实际 TCP 转发。面板每 3 秒刷新一次，规则重建或程序重启会重置流量计数。
+
+| 策略 | 选择方式 |
+|---|---|
+| 优先 Peer Relay | 依次选择 Peer Relay、直连、DERP。首选通道 TCP 拨号失败时尝试另一通道。 |
+| 最低延迟 | 比较两个通道的往返延迟，DERP 也会参与。常规自动切换要求新通道至少快约 15%。 |
+| 自动选路 | 只使用标准通道，由 Tailscale 选择路径。 |
+| 禁止直连 | 只使用中继通道，Peer Relay 不可用时仍可能走 DERP。 |
+
+**切换通道会断开该规则已有的 TCP 流，应用需要重连。** 默认每轮探测后等待 15 秒，自动切换通常需要连续两轮确认。手动探测可以立即改变选择。首选通道 TCP 拨号失败、备用通道成功时有 45 秒冷却期。
+
+两个独立的 [tsnet](https://tailscale.com/docs/reference/tsnet-server-api) 进程分别运行标准通道和中继通道。中继通道使用实验性 [`TS_DEBUG_NEVER_DIRECT_UDP`](https://github.com/tailscale/tailscale/blob/v1.106.6/wgengine/magicsock/debugknobs.go#L63-L66)，升级后请复测。Tailscale 仍可在通道内部更换路径。当前不锁定特定中继、不禁止 DERP、不按带宽排名，也不转发 UDP 或 QUIC。
+
+## 已有部署如何升级
+
+### 保留 0.1 版网桥与地址
+
+如果设备已经使用 `tcp://172.29.247.11:23001`，可下载 [compose.legacy.yaml](https://raw.githubusercontent.com/tim4431/relaypilot/v0.2.0/compose.legacy.yaml)。该文件沿用原来的网桥、固定地址和命名卷，可继续使用 `172.29.247.11/32`。先备份数据和原配置，确认原项目名、卷名与自定义挂载一致，再在原项目目录中执行以下命令。
+
+~~~sh
+curl -fL https://raw.githubusercontent.com/tim4431/relaypilot/v0.2.0/compose.legacy.yaml -o compose.legacy.yaml &&
+docker compose -f compose.legacy.yaml up -d
+~~~
+
+后续操作也使用 `-f compose.legacy.yaml`。如果之前指定过项目名 `-p`，继续使用原项目名。两种模板默认都使用项目名 `relaypilot` 和卷 `pilot-state`、`syncthing-data`，请勿同时运行或删除原卷。
+
+迁移到新版共享网络时，在原项目上切换模板并一起重建两个容器。逐个把设备地址中的 `172.29.247.11` 改成 `127.0.0.1`，保留端口，同时将 `Allowed Networks` 改为 `127.0.0.1/32`。暂停并恢复设备后验证连接。
+
+### 接入自己的 Syncthing 容器
+
+已有独立的 Syncthing Compose 项目时，保留原服务、数据卷、用户权限及其他设备配置。对于普通桥接网络，可以让 RelayPilot 共享现有 Syncthing 的网络。
+
+1. 从 [默认模板](compose.yaml) 复制 `relaypilot` 服务和 `pilot-state` 卷声明到现有项目，不复制示例 Syncthing 服务。
+2. 删除 `relaypilot` 的整个 `ports` 配置，加入 `network_mode: service:syncthing`，其中 `syncthing` 替换为现有服务名。在原 Syncthing 服务的 `ports` 下追加 `"127.0.0.1:18787:18787"`，保留原管理页端口。
+3. 执行 `docker compose up -d`，再按首次接入步骤为所需设备设置回环代理地址。
+
+共享网络的容器可以互访本地端口，请只与受信任的服务共享。不要把正在使用的 8384、18787 或 22000 分配给新规则。若原 Syncthing 使用 `network_mode: host`，建议在宿主机原生运行 RelayPilot。容器的 `--container` 参数会让管理页监听所有容器接口，直接共享宿主网络可能将管理页暴露到局域网。
+
+## 管理与安全
+
+- 控制台能够显示登录链接和更改规则。多用户环境建议设置 `RELAYPILOT_PASSWORD_FILE`，指向至少 12 字节的私有密码文件，用户名为 `admin`。远程管理请用 SSH 本地转发。容器健康检查访问 `/healthz`，仅表示管理进程响应正常。
+- 无人值守部署可分别设置 `RELAYPILOT_AUTO_KEY_FILE`、`RELAYPILOT_RELAY_KEY_FILE`。容器中的密码和注册密钥应只读挂载，确保 UID 10001 可读。已有节点身份优先使用持久化状态。
+- `--dir` 指定私有状态目录，默认在系统用户配置目录下的 `relaypilot`，容器内为 `/data`。不要共享或公开此目录。无需挂载 Docker 套接字、宿主 Tailscale 套接字或 TUN 设备。
+- `--listen-host` 指定 TCP 代理监听地址，默认为 `127.0.0.1`。`--interval` 设置探测间隔，允许 `3s` 至 `10m`。`--hostname` 设置节点名称前缀。
+
+## 开发与验证
+
+源码构建需要 Go 1.27.4 或更高版本。在源码目录运行以下命令。
+
+~~~sh
+go build .
 go test ./...
 go vet ./...
 go test -tags integration -count=1 -timeout 180s -v .
 ~~~
 
-集成测试启动临时 Tailscale 测试控制器、DERP、STUN、Peer Relay、TCP 回显端和两个独立的 tsnet 子进程。用实际 TCP 流量验证中继优先、停服回落直连和恢复中继。测试核对目标接收计数和中继双向转发字节，不需要提供账号。
+集成测试使用临时控制器、DERP、STUN、Peer Relay、TCP 回显端和两个独立的 tsnet 子进程，验证中继优先、失效回退直连和恢复中继，无需账号。浏览器测试需先运行 `./relaypilot --demo`，再在另一终端执行 `npm install --ignore-scripts --no-save playwright-core@1.58.2` 和 `node tests/browser.cjs`。默认使用 Chrome，可通过 `CHROME_BIN` 指定 Chromium。
 
-浏览器测试只允许访问本机演示模式。在另一个终端启动 `./relaypilot --demo`，再运行 `npm install --ignore-scripts --no-save playwright-core@1.58.2` 和 `node tests/browser.cjs`。默认使用 Chrome，可以通过 `CHROME_BIN` 指定 Chromium 路径。测试会写出一张只含演示数据的 demo.png。
+本地构建镜像使用 `docker build -t relaypilot:local .`。如已有目标架构的静态 Linux 二进制，将其放在 `dist/relaypilot`，执行 `docker build --build-arg ARTIFACT=prebuilt -t relaypilot:local .`。

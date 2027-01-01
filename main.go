@@ -16,6 +16,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -85,6 +86,14 @@ func (c *controller) handler(password string) http.Handler {
 			http.Error(w, "localhost only", 403)
 			return
 		}
+		// Container liveness should not require a password or a logged-in node.
+		if r.URL.Path == "/healthz" && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
+			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+			if r.Method == http.MethodGet {
+				io.WriteString(w, "ok\n")
+			}
+			return
+		}
 		if password != "" {
 			user, pw, ok := r.BasicAuth()
 			if !ok || user != "admin" || subtle.ConstantTimeCompare([]byte(pw), []byte(password)) != 1 {
@@ -104,7 +113,23 @@ func (c *controller) handler(password string) http.Handler {
 	})
 }
 
+func demoDefault() (bool, error) {
+	value := strings.TrimSpace(os.Getenv("RELAYPILOT_DEMO"))
+	if value == "" {
+		return false, nil
+	}
+	enabled, err := strconv.ParseBool(value)
+	if err != nil {
+		return false, errors.New("RELAYPILOT_DEMO must be true or false")
+	}
+	return enabled, nil
+}
+
 func run() error {
+	demoEnv, err := demoDefault()
+	if err != nil {
+		return err
+	}
 	root, err := os.UserConfigDir()
 	if err != nil {
 		root = "."
@@ -112,7 +137,7 @@ func run() error {
 	worker := flag.Bool("worker", false, "internal tsnet subprocess")
 	dir := flag.String("dir", filepath.Join(root, "relaypilot"), "private state directory")
 	hostname := flag.String("hostname", "relaypilot", "node name prefix")
-	demo := flag.Bool("demo", false, "show simulated peers without any tailnet or TCP connections")
+	demo := flag.Bool("demo", demoEnv, "show simulated peers without any tailnet or TCP connections (env RELAYPILOT_DEMO)")
 	container := flag.Bool("container", false, "publish HTTP inside the container; map the UI to host loopback only")
 	host := flag.String("listen-host", "127.0.0.1", "IPv4 address for TCP forwarding listeners")
 	interval := flag.Duration("interval", 15*time.Second, "path check interval (3s to 10m)")

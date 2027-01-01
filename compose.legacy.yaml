@@ -1,0 +1,40 @@
+name: relaypilot
+services:
+  relaypilot:
+    image: ghcr.io/tim4431/relaypilot:0.2.0
+    command:
+      - --container
+      - --dir=/data
+      - --hostname=relaypilot
+      - --listen-host=172.29.247.11
+      - --demo=${RELAYPILOT_DEMO:-false}
+    restart: unless-stopped
+    stop_grace_period: 25s
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    ports: ["127.0.0.1:18787:18787"]
+    volumes: [pilot-state:/data]
+    networks:
+      sync:
+        ipv4_address: 172.29.247.11
+  syncthing:
+    image: syncthing/syncthing:2.2.0
+    restart: unless-stopped
+    hostname: relaypilot-syncthing
+    environment:
+      STGUIADDRESS: "0.0.0.0:8384"
+      STNODEFAULTFOLDER: "1"
+    ports: ["127.0.0.1:18384:8384"]
+    volumes: [syncthing-data:/var/syncthing]
+    networks:
+      sync:
+        ipv4_address: 172.29.247.10
+networks:
+  sync:
+    ipam:
+      config: [{subnet: 172.29.247.0/24}]
+volumes:
+  pilot-state: {}
+  syncthing-data: {}

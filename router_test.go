@@ -86,6 +86,13 @@ func TestHTTPRules(t *testing.T) {
 	}
 	const host, pw = "localhost:18787", "local-test-admin"
 	const api = "/api/routes"
+	if got := string(req("GET", "/healthz", nil, host, "", "", 200)); got != "ok\n" {
+		t.Fatalf("unexpected health response %q", got)
+	}
+	req("HEAD", "/healthz", nil, host, "", "", 200)
+	req("POST", "/healthz", nil, host, "", "", 401)
+	req("GET", "/healthz", nil, "other.invalid:18787", "", "", 403)
+	req("GET", "/", nil, host, "", "", 401)
 	req("GET", "/api/state", nil, host, "", "", 401)
 	req("GET", "/api/state", nil, "other.invalid:18787", "", pw, 403)
 	req("POST", api, nil, host, "", pw, 403)
@@ -115,6 +122,26 @@ func TestHTTPRules(t *testing.T) {
 	req("DELETE", api+"/"+r.ID, nil, host, c.csrf, pw, 200)
 	if s := string(req("GET", "/api/state", nil, host, "", pw, 200)); !strings.Contains(s, `"routes":[]`) {
 		t.Fatal("expected no routes")
+	}
+}
+
+func TestDemoDefault(t *testing.T) {
+	for _, tc := range []struct {
+		value string
+		want  bool
+		bad   bool
+	}{
+		{"", false, false},
+		{"false", false, false},
+		{"true", true, false},
+		{" 1 ", true, false},
+		{"0", false, false},
+		{"invalid", false, true},
+	} {
+		t.Setenv("RELAYPILOT_DEMO", tc.value)
+		if got, err := demoDefault(); got != tc.want || (err != nil) != tc.bad {
+			t.Errorf("RELAYPILOT_DEMO=%q: got %v, %v", tc.value, got, err)
+		}
 	}
 }
 
