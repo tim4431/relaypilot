@@ -66,7 +66,12 @@ async function test(browser) {
   const initial = await visible.count();
   assert.ok(initial >= 3);
   await checkWidth();
+  await el('#routes .up').first().filter({hasText: /^0$/}).waitFor();
   await screenshot('demo.png');
+  await el('#nodes').click();
+  await el('#node-dialog').waitFor();
+  assert.match(await el('#node-dialog').innerText(), /demo-relay/);
+  await el('#close-nodes').click();
   await el('#help').click();
   await el('#guide').waitFor();
   assert.match(await el('#example').innerText(), /^tcp:\/\/127\.0\.0\.1:23001$/);
@@ -89,7 +94,20 @@ async function test(browser) {
   await page.setViewportSize(phone);
   assert.equal(await first.evaluate(tr => getComputedStyle(tr).display), 'grid');
   await checkWidth();
+  await el('#demo').waitFor();
   await screenshot('mobile.png', true);
+  await action(first, 'speed').click();
+  await el('#speed').waitFor();
+  assert.equal(await el('#speed-command').innerText(), 'relaypilot --speed-server 100.80.0.21');
+  assert.equal(await el('[data-speed]:disabled').count(), 2);
+  await checkWidth();
+  await screenshot('speed.png', true);
+  await el('#close-speed').click();
+  for (const width of [320, 768, 880, 1024]) {
+    await page.setViewportSize({width, height: 800});
+    await checkWidth();
+  }
+  await page.setViewportSize(phone);
   await action(first, 'expand').click();
   await first.locator('.details .auto').waitFor();
   await checkWidth();
@@ -147,6 +165,36 @@ async function test(browser) {
   await el('#empty').waitFor();
   await el('#filter').fill('');
   assert.equal(await visible.count(), initial);
+  // Exercise result rendering with a fully local fixture. No POST can reach a peer.
+  await page.route(origin+'/api/routes/demo1/speed/relay', route=>route.fulfill({
+    json: {uploadMbps:7.5,downloadMbps:24,uploadBytes:1e6,downloadBytes:3e6,before:'peer-relay',after:'derp'},
+  }));
+  await page.route(origin+'/api/state', async route=>{
+    const response=await route.fetch();
+    const state=await response.json();
+    return route.fulfill({json:{...state,demo:false}});
+  });
+  await el('#refresh').click();
+  await el('#demo').waitFor({state:'hidden'});
+  await action(first,'speed').click();
+  await el('[data-speed=relay]').click();
+  await el('#result-relay').filter({hasText:'7.5'}).waitFor();
+  assert.match(await el('#result-relay').innerText(), /24 Mbps/);
+  assert.match(await el('#result-relay').innerText(), /Peer Relay → DERP/);
+  await el('#close-speed').click();
+  // Simulate two snapshots, fast redraw, counter reset, a long gap and a new process.
+  const rates = await page.evaluate(() => {
+    const point = (tx, rx, now, csrf='a') => {
+      const sample={id:'synthetic',enabled:true,target:'100.80.0.21',port:22000,tx,rx};
+      const state={csrf,routes:[sample]};
+      sampleRates(state,now);
+      data.csrf=csrf;
+      const stats=samples.get('synthetic');
+      return [rateText(stats.up),rateText(stats.down)];
+    };
+    return [point(0,0,1),point(3e6,6e6,3001),point(4e6,8e6,3002),point(0,0,6001),point(0,0,20000),point(1e5,2e5,23000,'b')];
+  });
+  assert.deepEqual(rates,[['–','–'],['8','16'],['8','16'],['–','–'],['–','–'],['–','–']]);
   assert.deepEqual(failures, []);
   console.log('Demo UI passed: path decisions, details, filters, create, copy, probe, edit, mobile, delete');
 }

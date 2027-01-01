@@ -59,6 +59,7 @@ func (c *controller) handler(password string) http.Handler {
 		id, err := c.apply(Rule{ID: r.PathValue("id")}, true, false)
 		respond(w, id, err)
 	})
+	mux.HandleFunc("POST /api/routes/{id}/speed/{channel}", c.speedTest)
 	mux.HandleFunc("POST /api/routes/{id}/probe", func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		c.mu.Lock()
@@ -134,6 +135,7 @@ func run() error {
 	if err != nil {
 		root = "."
 	}
+	speedHost := flag.String("speed-server", "", "run a temporary throughput receiver on this device’s Tailscale IPv4 (TCP 18788)")
 	worker := flag.Bool("worker", false, "internal tsnet subprocess")
 	dir := flag.String("dir", filepath.Join(root, "relaypilot"), "private state directory")
 	hostname := flag.String("hostname", "relaypilot", "node name prefix")
@@ -142,6 +144,9 @@ func run() error {
 	host := flag.String("listen-host", "127.0.0.1", "IPv4 address for TCP forwarding listeners")
 	interval := flag.Duration("interval", 15*time.Second, "path check interval (3s to 10m)")
 	flag.Parse()
+	if *speedHost != "" {
+		return runSpeedServer(*speedHost)
+	}
 	if *worker {
 		return runWorker(*dir, *hostname)
 	}

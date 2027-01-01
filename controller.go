@@ -25,6 +25,7 @@ type controller struct {
 	interval        time.Duration
 	workers         map[string]channel
 	mu              sync.Mutex
+	speedMu         sync.Mutex
 	entries         map[string]entry
 }
 

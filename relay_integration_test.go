@@ -5,8 +5,10 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"io"
 	"net"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"strconv"
@@ -158,7 +160,7 @@ func TestRelayIntegration(t *testing.T) {
 	special := worker("test-no-direct", true)
 
 	r := makeRoute(ctx, Rule{
-		Target: targetIP, Port: 22000, Mode: "prefer-relay", Enabled: true,
+		ID: "echo", Target: targetIP, Port: 22000, Mode: "prefer-relay", Enabled: true,
 	}, map[string]channel{"auto": normal, "relay": special})
 	t.Cleanup(r.stop)
 	waitPath := func(want, specialPath string) {
@@ -290,6 +292,7 @@ func TestRelayIntegration(t *testing.T) {
 	// payload, not just the discovery probes.
 	waitPath("relay", "peer-relay")
 	old := echo("relay")
+	checkSpeedChannels(t, ctx, target, r, old)
 	assertRetired := func(c net.Conn) {
 		t.Helper()
 		c.SetReadDeadline(time.Now().Add(time.Second))
@@ -310,4 +313,64 @@ func TestRelayIntegration(t *testing.T) {
 	waitPath("relay", "peer-relay")
 	assertRetired(direct)
 	echo("relay").Close()
+}
+
+// Exercise both workers while an application stream is active. Measuring the
+// alternate channel must leave both the chosen route and the stream intact.
+func checkSpeedChannels(t *testing.T, ctx context.Context, target *tsnet.Server, r *route, stream net.Conn) {
+	t.Helper()
+	ln, err := target.Listen("tcp", ":18788")
+	if err != nil {
+		t.Fatal(err)
+	}
+	serverCtx, stop := context.WithCancel(ctx)
+	done := make(chan error, 1)
+	go func() { done <- serveSpeed(serverCtx, ln) }()
+	defer func() {
+		stop()
+		if err := <-done; err != nil && err != context.Canceled {
+			t.Errorf("speed receiver: %v", err)
+		}
+	}()
+
+	c := newController(ctx, t.TempDir(), "127.0.0.1", false, time.Minute, r.workers)
+	initial := r.snapshot()
+	c.entries[initial.ID] = entry{route: r}
+	handler := c.handler("")
+	for _, test := range []struct{ channel, path string }{{"relay", "peer-relay"}, {"auto", "direct"}} {
+		url := "http://127.0.0.1:18787/api/routes/" + initial.ID + "/speed/" + test.channel
+		req := httptest.NewRequestWithContext(ctx, http.MethodPost, url, nil)
+		req.Header.Set("X-CSRF-Token", c.csrf)
+		reply := httptest.NewRecorder()
+		handler.ServeHTTP(reply, req)
+		if reply.Code != http.StatusOK {
+			t.Fatalf("%s speed test HTTP %d: %s", test.channel, reply.Code, reply.Body)
+		}
+		var got struct {
+			UploadMbps, DownloadMbps   float64
+			UploadBytes, DownloadBytes uint64
+			Before, After              string
+		}
+		if err := json.Unmarshal(reply.Body.Bytes(), &got); err != nil {
+			t.Fatal(err)
+		}
+		if got.Before != test.path || got.After != test.path || got.UploadMbps <= 0 || got.DownloadMbps <= 0 ||
+			got.UploadBytes == 0 || got.DownloadBytes == 0 || got.UploadBytes > 16<<20 || got.DownloadBytes > 16<<20 {
+			t.Fatalf("unexpected %s speed test: %+v", test.channel, got)
+		}
+		if v := r.snapshot(); v.Active != initial.Active || v.Rule != initial.Rule || v.Connections != 1 {
+			t.Fatalf("%s speed test changed application route: %+v", test.channel, v)
+		}
+		t.Logf("%s speed test: %.2f Mbps up, %.2f Mbps down", test.path, got.UploadMbps, got.DownloadMbps)
+	}
+	stream.SetDeadline(time.Now().Add(12 * time.Second))
+	defer stream.SetDeadline(time.Time{})
+	msg := []byte("still connected")
+	if _, err := stream.Write(msg); err != nil {
+		t.Fatal(err)
+	}
+	buf := make([]byte, len(msg))
+	if _, err := io.ReadFull(stream, buf); err != nil || !bytes.Equal(buf, msg) {
+		t.Fatalf("application stream interrupted by speed test (err %v)", err)
+	}
 }

@@ -9,134 +9,134 @@ try { document.documentElement.dataset.theme=localStorage.getItem('theme')||(mat
 </script>
 <style>
 :root{
-  color-scheme:light;--bg:#f6f8fa;--card:white;--ink:#182334;--sub:#5d6c80;--muted:#67768a;
-  --line:#e1e7ec;--soft:#f5f8fa;--hover:#edf2f5;--accent:#057968;--primary:#087d6d;
-  --mint:#e2f6f0;--green:#0b8064;--dot:#0fb788;--blue:#2f65be;--sky:#eaf2ff;
-  --amber:#99530c;--sand:#fff2dc;--red:#be3343;--shadow:0 2px 3px #253b5504,0 5px 14px #253b5503;
+  color-scheme:light;--card:#fff;--ink:#222322;--sub:#50514f;--muted:#6b6d6b;
+  --line:#e6e6e4;--soft:#f7f7f6;--hover:#f1f1ef;--accent:#235cbb;--primary:#222322;
+  --mint:#edf3fd;--green:#197849;--dot:#2c9a66;--amber:#915a10;--red:#b33135;
 }
 :root[data-theme=dark]{
-  color-scheme:dark;--bg:#10161e;--card:#19212c;--ink:#eff4fa;--sub:#b2bfd0;--muted:#98a8bc;
-  --line:#2b3847;--soft:#151d27;--hover:#263442;--accent:#57d6bc;--primary:#087d6d;
-  --mint:#163c39;--green:#60debe;--dot:#44cda6;--blue:#99beff;--sky:#243754;
-  --amber:#f6bf77;--sand:#3b3024;--red:#ff8e9b;--shadow:none;
+  color-scheme:dark;--card:#191a19;--ink:#fafaf9;--sub:#d3d4d1;--muted:#acada9;
+  --line:#363735;--soft:#212321;--hover:#30312f;--accent:#92baff;--primary:#f4f4f1;
+  --mint:#1f344d;--green:#6fdb9c;--dot:#54c58b;--amber:#eacf90;--red:#ff989e;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+body{margin:0;background:var(--card);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
 button,input,select{font:inherit;color:inherit;min-width:0}
 button,a{touch-action:manipulation}
-button,.login{display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;border:1px solid var(--line);border-radius:9px;background:var(--card);padding:0 14px;height:39px;white-space:nowrap;font-weight:500;transition:background .15s,color .15s}
+button,.login{display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;border:1px solid var(--line);border-radius:7px;background:var(--card);padding:0 13px;height:36px;white-space:nowrap;font-weight:500;transition:background .12s,color .12s}
 button:hover{background:var(--hover);color:var(--ink)}
-button:disabled{opacity:.53;cursor:default}
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-button.main,.login{background:var(--primary);color:#fff;border-color:transparent;font-weight:600}
-button.main:hover,.login:hover{background:#06695c}
-.icon,.quiet{border:0;background:transparent;color:var(--sub)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.main,.login{background:var(--primary);color:var(--card);border-color:transparent;font-weight:550}
+button.main:hover,.login:hover{opacity:.85}
+.icon,.quiet,.copy{border:0;background:transparent;color:var(--sub)}
 .icon{padding:0;width:34px;height:34px;flex-shrink:0}
-.icon:hover,.quiet:hover{color:var(--accent)}
-svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;display:block}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;display:block}
 .row,.spread,.title,.actions,.tabs,.metric,.meta{display:flex;align-items:center;gap:10px}
 .spread{justify-content:space-between}
-.wrap{width:min(1144px,92%);margin:auto}
-header{background:var(--card);border-bottom:1px solid var(--line)}
-header>.wrap{height:70px}
-.brand{font-size:21px;letter-spacing:-.75px;font-weight:720}
-.brand>svg{width:35px;height:35px}
-#demo,#count{padding:3px 9px;font-size:12px;border-radius:7px;background:var(--hover);color:var(--sub);letter-spacing:0;font-weight:600}
-#demo{color:var(--amber);background:var(--sand)}
-.tools{gap:4px}
-.tools .quiet{padding:0 9px;height:34px}
-.tools i{border-left:1px solid var(--line);height:18px;margin:0 9px}
-#sync,.status,.connections,.meta{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
-#sync{margin-right:3px}
-#sync:before,.node .status:before,.chosen:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
-#sync.ok:before,.node [data-kind=ok]:before{background:var(--dot)}
+.wrap{width:min(1112px,92%);margin:auto}
+header{border-bottom:1px solid var(--line)}
+header>.wrap{height:64px}
+.brand{font-size:20px;letter-spacing:-.75px;font-weight:660}
+.brand>svg{width:27px;height:27px}
+#demo,#count{color:var(--muted);letter-spacing:0;font-weight:500}
+#demo{font-size:11px;border:1px solid var(--line);padding:1px 6px;border-radius:5px}
+.tools{gap:2px}
+.tools i{border-left:1px solid var(--line);height:20px;margin:0 9px}
+#nodes{font-size:13px;gap:8px;padding:0 9px}
+#nodes .dot,.node .status:before,.device:after{content:"";width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+#nodes.ready .dot,.node [data-kind=ok]:before,.device.online:after{background:var(--dot)}
+#nodes.warn .dot,.node [data-kind=warn]:before{background:var(--amber)}
+#nodes svg{width:15px;height:15px}
 .warn,.node [data-kind=warn],#sync.warn{color:var(--amber)}
-main.wrap{padding:40px 0 80px}
+main.wrap{padding:48px 0 65px}
 h1,h2,p{margin:0}
-h1{font-size:27px;line-height:1.45;letter-spacing:-.6px}
+h1{font-size:26px;font-weight:620;letter-spacing:-.4px}
 h2{font-size:19px}
-#count{font-size:14px;padding:1px 9px;background:var(--line)}
-#add{height:41px;padding:0 16px;box-shadow:0 2px 3px #005c4417}
-#add svg{stroke-width:2.2}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow)}
-.nodes{display:grid;grid-template-columns:1fr 1fr;padding:21px 0;margin:23px 0 28px}
-.node{padding:0 25px;gap:14px;min-width:0}
-.node+.node{border-left:1px solid var(--line)}
-.node .status{color:var(--green);font-size:13px;white-space:nowrap}
-.node .status[data-kind=warn]{color:var(--amber)}
+#count{font-size:16px}
+#add{height:37px;padding:0 14px;font-size:14px}
+#add svg{stroke-width:2}
+.node{gap:13px;min-width:0;padding:16px 0}
+.node+.node{border-top:1px solid var(--line)}
+.node .status{display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap}
 .node .identity{min-width:0;flex:1}
 .node-info,.target,.checked,.hint,small{font-size:12px;color:var(--muted)}
-.node-info,.target{margin-top:3px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
-.tile{display:grid;place-items:center;background:var(--soft);border-radius:10px;color:var(--sub);width:38px;height:38px;flex:none}
-.tile svg{height:20px;width:20px}
-.node .tile{height:43px;width:43px;border-radius:12px;background:var(--mint);color:var(--accent)}
-.node .tile svg{width:23px;height:23px}
-#auto .tile{background:var(--sky);color:var(--blue)}
-.login{font-size:13px;text-decoration:none;height:32px;padding:0 12px}
-.filters{padding:13px 20px 13px 22px;border-bottom:1px solid var(--line)}
-.tabs{gap:24px}
-.tabs button{font-size:14px;border:0;background:none;padding:0 1px;position:relative;color:var(--sub);height:36px;gap:7px}
-.tabs button:hover,.tabs button[aria-pressed=true]{color:var(--accent)}
-.tabs button[aria-pressed=true]{font-weight:600}
-.tabs button[aria-pressed=true]:after{content:"";position:absolute;inset:auto 0 -14px;height:3px;border-radius:3px;background:currentColor}
-.tabs span{font-size:12px;padding:0 6px;min-width:19px;background:var(--hover);border-radius:6px;color:var(--sub)}
-.tabs [aria-pressed=true] span{background:var(--mint);color:var(--accent)}
-input,select{border-radius:9px;border:1px solid var(--line);background:var(--card);padding:0 12px;width:100%;height:40px}
+.node-info,.target{margin-top:2px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.tile{display:grid;place-items:center;color:var(--sub);flex:none}
+.tile svg{height:21px;width:21px}
+.node .tile{width:26px}
+.login{font-size:13px;text-decoration:none;height:31px;padding:0 10px}
+#connect{background:var(--soft);border-radius:7px;font-size:13px;margin-top:19px;padding:8px 12px}
+#connect button{font-size:13px;height:30px}
+.filters{gap:14px;margin:25px 0 23px}
+.tabs{gap:2px;background:var(--soft);border-radius:8px;padding:3px}
+.tabs button{font-size:13px;border:1px solid transparent;background:none;padding:0 12px;color:var(--muted);height:32px;gap:6px;border-radius:6px}
+.tabs button svg{width:16px;height:16px}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-pressed=true]{color:var(--ink);background:var(--card);border-color:var(--line);box-shadow:0 1px 3px #0000000c}
+.tabs span{font-size:12px;color:var(--muted)}
+input,select{border-radius:7px;border:1px solid var(--line);background:var(--card);padding:0 12px;width:100%;height:40px}
 input:focus,select:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px var(--mint)}
-.search{position:relative;width:245px;color:var(--muted)}
-.search svg{position:absolute;left:12px;top:10px;width:16px;height:16px}
-#filter{padding-left:36px;height:36px;font-size:13px;color:var(--ink);background:var(--soft)}
-#filter:focus{background:var(--card)}
+.search{position:relative;flex:1;color:var(--muted)}
+.search svg{position:absolute;left:12px;top:10px}
+#filter{padding-left:39px;height:38px;font-size:14px;color:var(--ink)}
 input::placeholder{color:var(--muted)}
 table,thead,tbody{display:block;width:100%;border-spacing:0}
-tr{display:grid;align-items:center;grid-template-columns:minmax(0,1.45fr) minmax(0,1.1fr) 1fr 1.46fr .68fr 110px;padding:0 21px;column-gap:12px}
-tr+tr{border-top:1px solid var(--line)}
+tr{display:grid;align-items:center;grid-template-columns:minmax(0,1.52fr) minmax(0,1.12fr) .97fr .87fr 1.2fr 60px 136px;padding:0 6px;column-gap:13px;border-bottom:1px solid var(--line)}
 td,th{text-align:left;padding:0;min-width:0}
-th{font-weight:500;font-size:12px;color:var(--sub)}
-thead tr{height:41px;background:var(--soft);border-bottom:1px solid var(--line)}
-tbody tr{min-height:85px}
+th{font-weight:500;font-size:12px;color:var(--muted)}
+thead tr{height:38px}
+tbody tr{min-height:75px}
 tbody tr:hover{background:color-mix(in srgb,var(--soft) 55%,transparent)}
-tbody tr:last-child{border-radius:0 0 15px 15px}
-tbody tr>td:first-child{padding:20px 0;gap:12px}
-.name{font-weight:600;font-size:15px}
+tbody tr>td:first-child{padding:16px 0;gap:15px}
+.name{font-weight:590;font-size:14px}
+.device{position:relative;width:24px}
+.device:after{position:absolute;right:-2px;bottom:-1px;border:2px solid var(--card);width:7px;height:7px}
 .ellipsis,.name,.port,.mode{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0}
-.chosen,.details .status{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:24px;border-radius:7px;padding:0 9px;font-weight:600;color:var(--muted);background:var(--hover);white-space:nowrap}
-[data-kind=peer-relay]:is(.chosen,.status){color:var(--green);background:var(--mint)}
-[data-kind=direct]:is(.chosen,.status){color:var(--blue);background:var(--sky)}
-[data-kind=derp]:is(.chosen,.status){color:var(--amber);background:var(--sand)}
-.chosen:before{width:6px;height:6px}
-.metric{flex-wrap:wrap;gap:8px}
+.chosen,.details .status,.connections,.strategy{display:inline-flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
+.chosen{font-weight:500}
+.chosen svg,.strategy svg,.connections svg{height:16px;width:16px}
+.chosen[data-kind=peer-relay] svg{color:var(--green)}
+.chosen[data-kind=direct] svg{color:var(--accent)}
+.chosen[data-kind=derp] svg{color:var(--amber)}
+.metric{flex-wrap:wrap;gap:7px}
 .mode,.port,.latency,.connections,.rtt{font-size:13px}
-.rtt,.latency,.connections{color:var(--sub);white-space:nowrap}
-.connections svg{width:16px;height:16px;color:var(--muted)}
-.copy{padding:0 6px;background:none;border:0;margin-left:-6px;max-width:100%;color:var(--sub)}
-.copy svg{width:15px;height:15px;color:var(--muted)}
+.rtt,.latency{color:var(--muted);font-size:12px;white-space:nowrap}
+.connections,.strategy,.copy{color:var(--sub)}
+.connections svg,.strategy svg,.copy svg{color:var(--muted)}
+.copy{padding:0 7px;margin-left:-7px;max-width:100%;gap:7px}
+.port{font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;letter-spacing:-.3px}
+.copy svg{width:14px;height:14px}
 .copy:hover,.copy:hover svg{color:var(--accent)}
-.actions{justify-content:flex-end;gap:2px}
+.rates{display:flex;gap:12px;font-size:13px}
+.rates span{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+.rates svg{width:14px;height:14px;color:var(--muted)}
+.rates b{font-weight:450}
+.rates .active svg{color:var(--green)}
+.actions{justify-content:flex-end;gap:0}
 .actions svg{width:17px;height:17px}
 [data-action=expand] svg{transition:transform .18s}
 [aria-expanded=true] svg{transform:rotate(180deg)}
-[aria-expanded=true]{background:var(--mint);color:var(--accent)}
-.details{grid-column:1/-1;padding:0 0 20px}
-.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.compare>div{padding:14px 16px;border:1px solid var(--line);border-radius:11px;background:var(--soft)}
-.compare .selected{border-color:var(--accent)}
-.compare strong{font-size:13px}
-.compare .selected strong:after{content:"已选";font-size:12px;margin-left:8px;color:var(--accent)}
+[aria-expanded=true]{background:var(--hover);color:var(--ink)}
+.details{grid-column:1/-1;padding:1px 0 18px 39px}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.compare>div{padding:12px 15px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.compare .selected{background:var(--soft)}
+.compare strong{font-weight:550;font-size:13px}
+.compare .selected strong:after{content:"✓ 已选";font-size:12px;margin-left:9px;color:var(--green)}
 .detail,.reason{overflow-wrap:anywhere;color:var(--sub);font-size:13px}
 .detail:not(:empty){display:block;margin-top:5px}
-.summary{margin-top:12px;flex-wrap:wrap}
-.meta{gap:12px}
+.summary{margin-top:11px;flex-wrap:wrap}
+.meta{gap:12px;font-size:12px;color:var(--muted)}
 .meta span{display:flex;align-items:center;gap:4px}
 .meta svg{width:14px;height:14px}
-.foot{color:var(--muted);margin:15px 3px;font-size:12px}
-#empty{text-align:center;padding:50px 20px}
-#empty .tile{margin:0 auto 12px;width:50px;height:50px;border-radius:15px;color:var(--accent);background:var(--mint)}
+.foot{color:var(--muted);margin:15px 5px;font-size:12px}
+#empty{text-align:center;padding:58px 20px;border-block:1px solid var(--line)}
+#empty .tile{margin:0 auto 16px;width:46px;height:46px;border-radius:12px;background:var(--soft)}
 #empty-title{font-size:17px}
 #empty-text{color:var(--sub);font-size:14px;margin:7px auto 20px;max-width:440px}
-dialog{color:var(--ink);background:var(--card);border-radius:18px;border:1px solid var(--line);width:min(460px,94%);padding:25px;box-shadow:0 24px 88px #06122f26;max-height:92dvh}
-dialog::backdrop{background:#0a152965;backdrop-filter:blur(3px)}
+dialog{color:var(--ink);background:var(--card);border-radius:12px;border:1px solid var(--line);width:min(460px,94%);padding:25px;box-shadow:0 24px 88px #0000001f;max-height:92dvh}
+dialog::backdrop{background:#0a152965;backdrop-filter:blur(1px)}
 .fields{margin-top:20px;display:grid;gap:16px}
 .fields label{display:block;font-weight:500;font-size:13px}
 .fields .row label:first-child{flex:2}
@@ -159,75 +159,105 @@ code{font:13px ui-monospace,monospace;color:var(--accent);overflow-wrap:anywhere
 #error{padding:15px;border-radius:8px}
 #message{position:fixed;bottom:36px;left:50%;transform:translateX(-50%);padding:12px 19px;border-radius:11px;box-shadow:0 6px 24px #142f4020;background:var(--ink);color:var(--card);max-width:90%;overflow-wrap:anywhere;width:max-content}
 #message.warn{background:var(--red);color:var(--card)}
-@media(max-width:1050px){
-  .wrap{width:94%}
-  tr{grid-template-columns:minmax(0,1.35fr) 108px 115px minmax(0,1.3fr) 55px 102px;gap:7px;padding:0 16px}
+#speed{width:min(496px,94%)}
+#speed-target{color:var(--sub);margin:2px 0 19px;font-size:13px;overflow-wrap:anywhere}
+.command{background:var(--soft);border-radius:7px;padding:5px 6px 5px 12px;margin:8px 0}
+.command code{color:var(--ink);font-size:12px}
+.test-row{border-top:1px solid var(--line);padding:14px 0;gap:12px}
+.test-row button{font-size:13px;padding:0 10px}
+.test-row svg{width:17px;height:17px}
+.test-row .result{flex:1;font-size:13px;color:var(--sub);min-width:0}
+.result small{display:block;margin:3px 0 0}
+#speed-results{margin-top:20px}
+#speed-result-note{margin-top:0}
+@media(max-width:1040px){
+  tr{grid-template-columns:minmax(0,1.48fr) 122px 105px 80px 1fr 48px 128px;gap:6px}
+  .rates{gap:7px;flex-wrap:wrap}
+  .actions .icon{width:32px}
   .metric{gap:4px}
-  .node{padding:0 18px;gap:10px}
-  tbody tr>td:first-child{gap:8px}
-  .tabs{gap:16px}
-  .summary{gap:6px}
+  .strategy svg{display:none}
+  tbody tr>td:first-child{gap:11px}
+  .tabs button{padding:0 9px}
 }
-@media(max-width:850px){
-  .wrap{width:92%}
-  main.wrap{padding-top:28px}
-  .nodes{display:block;padding:0 16px;margin:18px 0}
-  .node{padding:14px 0;gap:12px}
-  .node+.node{border:0;border-top:1px solid var(--line)}
+@media(max-width:860px){
+  main.wrap{padding-top:30px}
   thead{display:none}
-  tr{grid-template-columns:1fr auto auto;gap:12px;padding:18px}
-  tbody tr>td:first-child{padding:0;grid-column:1/3;gap:10px}
+  tr{grid-template-columns:minmax(0,1fr) auto auto;gap:11px 8px;padding:17px 2px}
+  tbody{border-top:1px solid var(--line)}
+  tbody tr>td:first-child{padding:0;grid-column:1/3}
   .actions{grid-area:1/3}
-  .metric{grid-area:2/1;gap:8px}
-  .strategy{grid-area:2/2/3/-1;color:var(--sub);text-align:right}
-  .proxy{grid-area:3/1/4/3}
+  .metric{grid-area:2/1;gap:7px}
+  .strategy{grid-area:2/2;justify-self:end}
+  .proxy{grid-area:2/3;text-align:right}
   .usage{grid-area:3/3;text-align:right}
-  .copy{height:30px}
-  .compare{grid-template-columns:1fr}
-  .details{padding:3px 0 0}
-  .filters{padding:12px 16px}
-  .tabs button[aria-pressed=true]:after{bottom:-13px}
-  .search{width:185px}
-}
-@media(max-width:650px){
-  header>.wrap{height:60px}
-  .brand{font-size:18px;gap:7px}
-  .brand>svg{width:30px;height:30px}
-  #demo{font-size:11px;padding:2px 6px}
-  .tools{gap:0}
-  .tools .quiet{width:34px;padding:0}
-  #sync,.tools i,.tools button span,.tabs span{display:none}
-  h1{font-size:22px}
-  main.wrap{padding-top:21px}
-  #add{height:37px;font-size:13px;padding:0 11px}
-  .nodes{margin:16px 0;padding:0 14px}
-  .node .tile{height:36px;width:36px}
-  .node .tile svg{height:20px;width:20px}
-  .node .status,.node-info,.target,.mode{font-size:12px}
-  .node{gap:9px;padding:12px 0}
-  .filters{flex-direction:column-reverse;gap:6px;padding:14px 14px 0}
-  .search{width:100%}
-  .tabs{justify-content:space-between;width:100%;gap:7px}
-  .tabs button{font-size:13px;height:42px;padding:0 3px}
-  .tabs button[aria-pressed=true]:after{bottom:0}
-  tr{padding:16px 14px 13px;gap:10px 4px;grid-template-columns:minmax(0,1fr) auto auto}
-  .actions .icon{width:31px}
-  .meta{flex-wrap:wrap;gap:5px 10px}
-  .compare>div{padding:10px}
-  .compare .row{gap:6px}
-  .compare .status{padding:0 6px}
+  .transfer{grid-area:3/1/4/3}
+  .rates{gap:15px}
+  .rates span:after{content:"Mbps";color:var(--muted);font-size:11px;padding-left:2px}
+  .copy{height:28px;margin-right:-6px}
+  .details{padding:5px 0 0}
+  .filters{margin:20px 0;gap:10px}
+  .tabs button{padding:0 8px}
+  .tabs span{display:none}
+  .compare{gap:8px}
+  .compare>div{padding:11px}
   .compare .spread{flex-wrap:wrap}
+}
+@media(max-width:640px){
+  header>.wrap{height:58px}
+  .brand{font-size:18px;gap:6px}
+  .brand>svg{width:24px;height:24px}
+  .tools .icon{width:31px}
+  .tools i{margin:0 2px}
+  #nodes{padding:0 4px;gap:5px}
+  #nodes svg{display:none}
+  #node-state{font-size:12px}
+  h1{font-size:22px}
+  main.wrap{padding-top:24px}
+  #add{height:35px;font-size:13px;padding:0 11px}
+  .filters{flex-direction:column;gap:10px;margin:18px 0 14px}
+  .search{width:100%}
+  .tabs{justify-content:space-between;width:100%}
+  .tabs button{font-size:12px;padding:0 6px;gap:4px;flex-grow:1}
+  .tabs button svg{width:14px;height:14px}
+  tr{padding:16px 0;gap:9px 2px}
+  .actions .icon{width:31px}
+  .target,.mode,.chosen,.port,.connections{font-size:12px}
+  .strategy{grid-area:2/2/3/-1}
+  .proxy{grid-area:3/1;text-align:left}
+  .transfer{grid-area:3/2/4/-1;justify-self:end}
+  .usage{grid-area:2/1;justify-self:end}
+  .rates{gap:8px;font-size:12px}
+  .rates span:after{font-size:10px}
+  .metric{gap:6px;max-width:calc(100% - 39px)}
+  .rates{flex-wrap:nowrap}
+  .transfer{max-width:200px}
+  .meta{flex-wrap:wrap;gap:5px 10px}
+  .compare{grid-template-columns:1fr}
+  .compare .row{gap:6px}
   .foot{flex-wrap:wrap}
-  dialog{padding:20px}
+  dialog{padding:18px}
   .fields label input,.fields label select,#filter{font-size:16px}
   #filter::placeholder{font-size:13px}
+  .test-row{gap:8px}
+  .node .tile{display:none}
+  .node{gap:8px}
 }
-@media(max-width:370px){
-  .tile.device{display:none}
-  .node .status:has(+ .login:not([hidden])){display:none}
-  .metric{gap:4px}
-  .chosen{padding:0 6px}
-  .rtt{font-size:12px}
+@media(max-width:390px){
+  .tools{gap:0}
+  #demo{padding:1px 4px}
+  .tabs{gap:1px}
+  .tabs button{padding:0 3px}
+}
+@media(max-width:366px){
+  .device,#refresh{display:none}
+  .tabs button{padding:0 4px}
+  .tools i{display:none}
+  #node-state{max-width:58px;text-overflow:ellipsis;overflow:hidden}
+  .test-row>svg{display:none}
+  .tabs button svg{display:none}
+  .brand{font-size:16px}
+  .rates{flex-wrap:wrap;justify-content:end}
+  .transfer{max-width:170px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -252,22 +282,30 @@ code{font:13px ui-monospace,monospace;color:var(--accent);overflow-wrap:anywhere
 <symbol id="i-more" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 21V3m-6 6 6-6 6 6"/></symbol>
 <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v18m-6-6 6 6 6-6"/></symbol>
+<symbol id="i-speed" viewBox="0 0 24 24"><path d="M3.5 19a10 10 0 1 1 17 0zM12 14l5-6"/><circle cx="12" cy="14" r="1.4"/></symbol>
+<symbol id="i-all" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="i-direct" viewBox="0 0 24 24"><circle cx="4" cy="12" r="2.5"/><circle cx="20" cy="12" r="2.5"/><path d="M6.5 12h11"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 19h10.5a4.5 4.5 0 1 0-.7-9A6 6 0 0 0 5 9.8 4.7 4.7 0 0 0 7 19Z"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.8 2.4Q12 12.5 12 14m0 3h.01"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
 </defs></svg>
 <header>
   <div class="wrap spread">
     <div class="brand row">
-      <svg viewBox="0 0 36 36" aria-hidden="true" stroke="none" style="stroke:none">
-        <rect width="36" height="36" rx="11" fill="#087d6d"/>
-        <path d="M8 24L16 12h8M28 12 20 24h-8" stroke="white" stroke-width="3.1"/>
-        <circle cx="26" cy="12" r="3.3" fill="#a4f3ce"/><circle cx="10" cy="24" r="3.3" fill="white"/>
+      <svg viewBox="0 0 28 28" aria-hidden="true" style="stroke:none;fill:currentColor">
+        <path d="M0 16 10 0h7L7 16zm11 12L21 12h7L18 28z"/><circle cx="4" cy="24" r="4"/><circle cx="24" cy="4" r="4"/>
       </svg>
       RelayPilot<span id="demo" hidden>演示</span>
     </div>
     <div class="row tools">
-      <span id="sync">正在连接</span>
-      <button class="icon" id="refresh" title="刷新状态" aria-label="刷新状态"><svg><use href="#i-refresh"/></svg></button>
+      <button id="nodes" class="quiet" aria-haspopup="dialog" title="查看 Tailscale 节点">
+        <span class="dot"></span><span id="node-state">正在连接</span><svg><use href="#i-more"/></svg>
+      </button>
       <i></i>
-      <button class="quiet" id="help" aria-label="接入指南" title="接入指南"><svg><use href="#i-book"/></svg><span>接入指南</span></button>
+      <button class="icon" id="refresh" title="刷新状态" aria-label="刷新状态"><svg><use href="#i-refresh"/></svg></button>
+      <button class="icon" id="help" aria-label="接入指南" title="接入指南"><svg><use href="#i-help"/></svg></button>
       <button class="icon" id="theme" aria-label="切换明暗主题" title="切换明暗主题"><svg><use href="#i-moon"/></svg></button>
     </div>
   </div>
@@ -278,30 +316,19 @@ code{font:13px ui-monospace,monospace;color:var(--accent);overflow-wrap:anywhere
     <button id="add" class="main" disabled><svg><use href="#i-plus"/></svg>添加客户端</button>
   </div>
   <p class="error" id="error" role="alert" hidden></p>
-  <section class="nodes panel" aria-label="Tailscale 节点">
-    <div class="node row" id="relay">
-      <div class="tile"><svg><use href="#i-relay"/></svg></div>
-      <div class="identity"><strong>中继通道</strong><span class="node-info">等待读取节点信息</span></div>
-      <span class="status"></span><a class="login" target="_blank" rel="noopener noreferrer" hidden>登录 ↗</a>
-    </div>
-    <div class="node row" id="auto">
-      <div class="tile"><svg><use href="#i-auto"/></svg></div>
-      <div class="identity"><strong>标准通道</strong><span class="node-info">等待读取节点信息</span></div>
-      <span class="status"></span><a class="login" target="_blank" rel="noopener noreferrer" hidden>登录 ↗</a>
-    </div>
-  </section>
+  <div id="connect" class="spread" hidden><span>请将两个节点登录到同一 Tailscale 网络。</span><button id="login">查看节点</button></div>
   <section class="panel" aria-label="转发规则">
     <div class="spread filters">
-      <div class="tabs" role="group" aria-label="按选中路径筛选">
-        <button data-filter="all" aria-pressed="true">全部<span>0</span></button>
-        <button data-filter="peer-relay" aria-pressed="false">Peer Relay<span>0</span></button>
-        <button data-filter="direct" aria-pressed="false">直连<span>0</span></button>
-        <button data-filter="derp" aria-pressed="false">DERP<span>0</span></button>
-      </div>
       <label class="search"><svg><use href="#i-search"/></svg><input id="filter" aria-label="搜索客户端" type="search" placeholder="搜索名称、IP 或端口" autocomplete="off"></label>
+      <div class="tabs" role="group" aria-label="按选中路径筛选">
+        <button data-filter="all" aria-pressed="true"><svg><use href="#i-all"/></svg>全部<span>0</span></button>
+        <button data-filter="peer-relay" aria-pressed="false"><svg><use href="#i-relay"/></svg>Peer Relay<span>0</span></button>
+        <button data-filter="direct" aria-pressed="false"><svg><use href="#i-direct"/></svg>直连<span>0</span></button>
+        <button data-filter="derp" aria-pressed="false"><svg><use href="#i-cloud"/></svg>DERP<span>0</span></button>
+      </div>
     </div>
     <table id="table" aria-label="客户端与选中路径" hidden>
-      <thead><tr><th>目标设备</th><th>选中路径 · RTT</th><th>选路策略</th><th>本地代理地址</th><th>连接数</th><th style="text-align:center">操作</th></tr></thead>
+      <thead><tr><th>设备</th><th title="最近探测的路径与往返延迟">路径</th><th>策略</th><th>代理端口</th><th title="实际 TCP 转发速率，约每 3 秒采样">实时速率 · Mbps</th><th>连接</th><th aria-label="操作"></th></tr></thead>
       <tbody id="routes"></tbody>
     </table>
     <div id="empty">
@@ -311,7 +338,7 @@ code{font:13px ui-monospace,monospace;color:var(--accent);overflow-wrap:anywhere
       <button id="clear" hidden>清除筛选</button>
     </div>
   </section>
-  <div class="spread foot"><span id="total"></span><span>路径来自最近一次探测</span></div>
+  <div class="spread foot"><span id="total"></span><span id="sync">正在连接</span></div>
 </main>
 <template id="row-template"><table><tbody>
   <tr>
@@ -319,12 +346,17 @@ code{font:13px ui-monospace,monospace;color:var(--accent);overflow-wrap:anywhere
       <div class="device tile"><svg><use href="#i-desktop"/></svg></div>
       <div class="ellipsis"><span class="name"></span><span class="target"></span></div>
     </td>
-    <td class="metric"><span class="chosen"></span><span class="rtt"></span></td>
-    <td class="strategy"><span class="mode"></span></td>
+    <td class="metric"><span class="chosen"><svg><use href="#i-wave"/></svg><span></span></span><span class="rtt"></span></td>
+    <td class="strategy"><svg><use href="#i-relay"/></svg><span class="mode"></span></td>
     <td class="proxy"><button class="copy" data-action="copy" title="复制代理地址"><span class="port"></span><svg><use href="#i-copy"/></svg></button></td>
+    <td class="transfer"><div class="rates">
+      <span title="实时上传 Mbps"><svg><use href="#i-up"/></svg><b class="up">–</b></span>
+      <span title="实时下载 Mbps"><svg><use href="#i-down"/></svg><b class="down">–</b></span>
+    </div></td>
     <td class="usage"><span class="connections" title="当前 TCP 连接数"><svg><use href="#i-link"/></svg><span></span></span></td>
     <td class="actions">
       <button class="icon" data-action="probe" title="立即探测，可能触发切换"><svg><use href="#i-wave"/></svg></button>
+      <button class="icon" data-action="speed" title="带宽测速"><svg><use href="#i-speed"/></svg></button>
       <button class="icon" data-action="edit" title="编辑或删除"><svg><use href="#i-edit"/></svg></button>
       <button class="icon" data-action="expand" aria-expanded="false" title="对比通道"><svg><use href="#i-more"/></svg></button>
     </td>
@@ -350,13 +382,52 @@ code{font:13px ui-monospace,monospace;color:var(--accent);overflow-wrap:anywhere
     </td>
   </tr>
 </tbody></table></template>
+<dialog id="node-dialog" aria-labelledby="node-title">
+  <div class="spread"><h2 id="node-title">Tailscale 节点</h2>
+    <button id="close-nodes" class="icon" aria-label="关闭"><svg><use href="#i-close"/></svg></button>
+  </div>
+  <div class="nodes">
+    <div class="node row" id="relay">
+      <div class="tile"><svg><use href="#i-relay"/></svg></div>
+      <div class="identity"><strong>中继通道</strong><span class="node-info">等待读取节点信息</span></div>
+      <span class="status"></span><a class="login" target="_blank" rel="noopener noreferrer" hidden>登录 ↗</a>
+    </div>
+    <div class="node row" id="auto">
+      <div class="tile"><svg><use href="#i-auto"/></svg></div>
+      <div class="identity"><strong>标准通道</strong><span class="node-info">等待读取节点信息</span></div>
+      <span class="status"></span><a class="login" target="_blank" rel="noopener noreferrer" hidden>登录 ↗</a>
+    </div>
+  </div>
+  <p class="hint">两个节点都需要访问目标设备和 Peer Relay 的权限。</p>
+</dialog>
+<dialog id="speed" aria-labelledby="speed-title">
+  <div class="spread"><h2 id="speed-title">带宽测速</h2>
+    <button id="close-speed" class="icon" aria-label="关闭"><svg><use href="#i-close"/></svg></button>
+  </div>
+  <p id="speed-target"></p>
+  <div>先在对端运行临时接收器</div>
+  <div class="command spread"><code id="speed-command"></code>
+    <button class="icon" id="copy-command" aria-label="复制测速命令" title="复制命令"><svg><use href="#i-copy"/></svg></button>
+  </div>
+  <p class="hint">在对端安装并登录 Tailscale，允许所选节点访问 TCP 18788。接收器将在 5 分钟后退出。</p>
+  <div id="speed-results" aria-live="polite">
+    <div class="row test-row"><svg><use href="#i-relay"/></svg><strong>中继通道</strong>
+      <div class="result" id="result-relay"></div><button data-speed="relay">测速</button>
+    </div>
+    <div class="row test-row"><svg><use href="#i-auto"/></svg><strong>标准通道</strong>
+      <div class="result" id="result-auto"></div><button data-speed="auto">测速</button>
+    </div>
+  </div>
+  <p id="speed-note" class="hint"></p>
+  <p id="speed-error" class="error" role="alert" hidden></p>
+</dialog>
 <dialog id="guide" aria-labelledby="guide-title">
   <div class="spread">
     <h2 id="guide-title">接入 Syncthing</h2>
     <button class="icon" id="dismiss" aria-label="关闭"><svg viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></svg></button>
   </div>
   <ol>
-    <li><strong>登录两个通道。</strong> 将它们加入目标设备所在的 Tailscale 网络，并授权访问目标 TCP 端口和 Peer Relay。</li>
+    <li><strong>登录两个通道。</strong> 点击右上方节点菜单，将它们加入目标设备所在的 Tailscale 网络，并授权访问目标 TCP 端口和 Peer Relay。</li>
     <li><strong>添加客户端。</strong> 填写远端的 Tailscale IPv4 和服务端口（通常为 22000）。保留默认策略即可优先走 Peer Relay。</li>
     <li><strong>复制代理地址。</strong> 在本地 Syncthing 的远程设备设置中，打开「高级 → 地址」，只保留复制的地址，例如 <code id="example"></code>。将该设备的 Allowed Networks 限制为代理 IP 的 /32。</li>
     <li><strong>重新连接。</strong> 暂停再恢复该设备，检查连接数。展开行末箭头，可查看两条通道的延迟和选路原因。</li>
@@ -467,6 +538,113 @@ function nodeCard(key,node={}) {
     } catch { /* Ignore invalid authentication URLs. */ }
   }
 }
+const pathIcons={'peer-relay':'relay',direct:'direct',derp:'cloud'};
+const policyIcons={'prefer-relay':'relay',latency:'wave',auto:'auto','no-direct':'lock'};
+const shortModes={'prefer-relay':'中继优先',latency:'最低延迟',auto:'自动','no-direct':'禁直连'};
+function drawIcon(node,name) {
+  const url='#i-'+name;
+  if(node.getAttribute('href')!==url) node.setAttribute('href',url);
+}
+function updateNodes(nodes) {
+  const n=['relay','auto'].filter(key=>nodes[key]?.state==='Running').length;
+  $('nodes').className='quiet '+(n===2?'ready':'warn');
+  $('node-state').textContent=n===2?'2 个节点':n===1?'1/2 在线':'连接节点';
+  $('connect').hidden=n===2;
+  $('nodes').title='Tailscale 节点 · '+n+'/2 已连接';
+}
+// Measure only application payload deltas. Redraws and local filtering do not sample.
+const samples=new Map();
+function sampleRates(state,now) {
+  if(state.csrf!==data?.csrf) samples.clear();
+  const live=new Set();
+  for(const r of state.routes){
+    live.add(r.id);
+    const prev=samples.get(r.id);
+    const entry={at:now,tx:r.tx,rx:r.rx,target:r.target,port:r.port};
+    const elapsed=prev ? now-prev.at : Infinity;
+    if(r.enabled && prev && prev.target===r.target && prev.port===r.port &&
+       elapsed>0 && elapsed<=12000 && r.tx>=prev.tx && r.rx>=prev.rx) {
+      if(elapsed<500) continue;
+      entry.up=(r.tx-prev.tx)*.008/elapsed;
+      entry.down=(r.rx-prev.rx)*.008/elapsed;
+    }
+    samples.set(r.id,entry);
+  }
+  for(const id of samples.keys()) if(!live.has(id)) samples.delete(id);
+}
+function rateText(n) {
+  if(!Number.isFinite(n)) return '–';
+  if(n===0) return '0';
+  return n<.01?'<0.01':String(Number(n.toFixed(n<1?2:n<100?1:0)));
+}
+let speedTarget=null, measuring=null;
+const testResults=new Map();
+function drawSpeed(){
+  if(!speedTarget) return;
+  const target=speedTarget;
+  const valid=data.routes.some(r=>r.id===target.id && r.target===target.target && r.enabled);
+  $('speed-command').textContent='relaypilot --speed-server '+target.target;
+  $('speed-target').textContent=target.name+' · '+target.target;
+  for(const button of document.querySelectorAll('[data-speed]')){
+    const key=button.dataset.speed;
+    const busy=measuring?.id===target.id && measuring?.channel===key;
+    const result=$('result-'+key), last=testResults.get(target.id+'-'+key);
+    const path=target[key]?.path||'unknown';
+    button.disabled=!!measuring || !valid || data.demo || !synced;
+    button.textContent=busy?'测速中…':'测速';
+    result.textContent=paths[path]||'未知';
+    if(last && last.target===target.target){
+      const v=last.result;
+      result.textContent='↑ '+rateText(v.uploadMbps)+'  ↓ '+rateText(v.downloadMbps)+' Mbps';
+      const detail=document.createElement('small');
+      const first=paths[v.before]||'未知', end=paths[v.after]||'未知';
+      detail.textContent=last.time+' · '+(first===end?end:first+' → '+end);
+      detail.title='上传 '+fmtBytes(v.uploadBytes)+'，下载 '+fmtBytes(v.downloadBytes)+'。路径为测速前后探测结果。';
+      result.append(detail);
+    }
+  }
+  $('speed-note').textContent=data.demo?'演示模式无法测速。请在实际运行的客户端使用。':
+    !valid?'该规则已停用或更改。':!synced?'与服务端的连接已中断。':
+    '每次最多上传、下载各 16 MiB。测速独立于转发策略，标准通道可能直连。';
+}
+function openSpeed(r) {
+  speedTarget=r;
+  showError($('speed-error'));
+  drawSpeed();
+  $('speed').showModal();
+}
+async function runSpeed(channel) {
+  if(measuring || !speedTarget || !synced || data.demo) return;
+  const r=speedTarget;
+  measuring={id:r.id,channel};
+  showError($('speed-error'));
+  drawSpeed();
+  try {
+    const result=await request('/api/routes/'+encodeURIComponent(r.id)+'/speed/'+channel,'POST',{});
+    testResults.set(r.id+'-'+channel,{target:r.target,result,time:clock(new Date().toISOString())});
+    if(speedTarget?.id!==r.id) notice(r.name+' 测速完成');
+  } catch(e) {
+    if(speedTarget?.id===r.id) showError($('speed-error'),e.message);
+    else notice(e.message,true);
+  } finally {measuring=null;drawSpeed()}
+}
+for(const b of document.querySelectorAll('[data-speed]')) b.onclick=()=>runSpeed(b.dataset.speed);
+$('close-speed').onclick=()=>$('speed').close();
+$('speed').onclose=()=>{speedTarget=null};
+$('nodes').onclick=$('login').onclick=()=>$('node-dialog').showModal();
+$('close-nodes').onclick=()=>$('node-dialog').close();
+$('copy-command').onclick=async()=>{
+  const text=$('speed-command').textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    $('copy-command').setAttribute('title','已复制');
+    $('copy-command').querySelector('use').setAttribute('href','#i-check');
+    setTimeout(()=>{
+      $('copy-command').title='复制命令';
+      $('copy-command').querySelector('use').setAttribute('href','#i-copy');
+    },1500);
+  } catch {window.prompt('请手动复制测速命令',text)}
+};
 let pathFilter='all';
 const filters=document.querySelectorAll('[data-filter]');
 function pathFor(r) {
@@ -488,12 +666,18 @@ function updateRow(row,route) {
   if(glyph.getAttribute('href')!=='#i-'+icon) glyph.setAttribute('href','#i-'+icon);
   text('.target',route.target+':'+route.port);
   const address=proxyAddress(route.listen);
-  text('.port',address);
+  text('.port',':'+route.listen);
   row.querySelector('.copy').title='复制 '+address;
-  text('.mode',modes[route.mode]?.[0]||route.mode);
+  text('.mode',shortModes[route.mode]||route.mode);
+  row.querySelector('.strategy').title=modes[route.mode]?.[1]||'';
+  drawIcon(row.querySelector('.strategy use'),policyIcons[route.mode]||'auto');
   const path=pathFor(route);
   row.querySelector('.chosen').dataset.kind=path;
-  text('.chosen',!route.enabled?'已停用':paths[path]||'未知');
+  drawIcon(row.querySelector('.chosen use'),pathIcons[path]||'wave');
+  const device=row.querySelector('.device');
+  device.classList.toggle('online',!!pathIcons[path] && synced);
+  device.title='最近探测 · '+(paths[path]||'已停用');
+  text('.chosen span',!route.enabled?'已停用':paths[path]||'未知');
   text('.rtt',route.enabled?latency(route[route.active]):'');
   text('.reason',route.enabled?(route.reason||'等待探测'):'此规则已停用');
   for (const key of ['relay','auto']) {
@@ -507,12 +691,19 @@ function updateRow(row,route) {
     hop.querySelector('.latency').textContent=observed?latency(info):'';
     hop.querySelector('.detail').textContent=observed?(info.via||''):'';
   }
+  for(const dir of ['up','down']){
+    const b=row.querySelector('.'+dir);
+    const rate=synced && route.enabled?samples.get(route.id)?.[dir]:undefined;
+    b.textContent=rateText(rate);
+    b.parentNode.classList.toggle('active',rate>0);
+  }
   text('.tx',fmtBytes(route.tx));
   text('.rx',fmtBytes(route.rx));
   text('.connections span',String(route.connections||0));
   row.querySelector('[data-action=probe]').disabled=probes.has(route.id)||!route.enabled||!synced;
   row.querySelector('[data-action=edit]').disabled=!synced;
-  for (const [action,label] of Object.entries({probe:'探测',edit:'编辑或删除',expand:'对比通道',copy:'复制代理地址'})) {
+  row.querySelector('[data-action=speed]').disabled=!synced||!route.enabled;
+  for (const [action,label] of Object.entries({speed:'带宽测速',probe:'探测',edit:'编辑或删除',expand:'对比通道',copy:'复制代理地址'})) {
     row.querySelector('[data-action='+action+']').setAttribute('aria-label',label+' '+route.name);
   }
   const time=clock(route.checked);
@@ -541,7 +732,10 @@ function renderRows() {
     if(!row.hidden) {count++;connections+=r.connections||0}
     updateRow(row,r);
   }
-  for (const [id,row] of rows) if (!live.has(id)) {row.remove();rows.delete(id)}
+  for (const [id,row] of rows) if (!live.has(id)) {
+    row.remove();rows.delete(id);
+    for(const key of ['relay','auto']) testResults.delete(id+'-'+key);
+  }
   for(const button of filters){
     const kind=button.dataset.filter;
     button.setAttribute('aria-pressed',String(pathFilter===kind));
@@ -589,11 +783,17 @@ function refresh() {
       const state=await request('/api/state');
       if(state?.routes===null) state.routes=[];
       if(!state?.nodes || !Array.isArray(state.routes) || !state.csrf) throw new Error('服务端状态不完整');
+      sampleRates(state,performance.now());
       data=state;
       synced=true;
       $('demo').hidden=!state.demo;
       nodeCard('relay',state.nodes.relay);
       nodeCard('auto',state.nodes.auto);
+      updateNodes(state.nodes);
+      if($('speed').open){
+        speedTarget=state.routes.find(r=>r.id===speedTarget?.id && r.target===speedTarget.target)||speedTarget;
+        drawSpeed();
+      }
       $('example').textContent=proxyAddress(23001);
       showError($('error'));
       $('sync').className='ok';
@@ -601,6 +801,11 @@ function refresh() {
       renderRows();
     } catch(e) {
       synced=false;
+      samples.clear();
+      $('nodes').className='quiet warn';
+      $('node-state').textContent='未连接';
+      $('connect').hidden=true;
+      if($('speed').open)drawSpeed();
       $('sync').className='warn';
       $('sync').textContent='连接中断';
       showError($('error'),(data?'下方为上次读取的状态。':'')+'无法更新，正在重试。'+e.message);
@@ -676,6 +881,7 @@ async function save(remove=false) {
     else await request('/api/routes','POST',payload());
     $('editor').close();
     if (!editing) clearFilters();
+    else samples.delete(editing);
     notice(remove?'已删除转发规则':'已保存转发规则');
     await refreshAfterWrite();
   } catch(e) {showError($('save-error'),e.message)}
@@ -709,6 +915,7 @@ $('routes').onclick=async e=>{
   const route=data.routes.find(r=>r.id===row.dataset.id);
   if(!route) return;
   switch(button.dataset.action){
+    case 'speed':openSpeed(route);break;
     case 'probe':probe(route.id);break;
     case 'edit':openEditor(route);break;
     case 'expand':{

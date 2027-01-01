@@ -26,5 +26,5 @@ COPY --from=layout /rootfs/ /
 COPY --from=artifact --chmod=755 /relaypilot /usr/local/bin/relaypilot
 USER 10001:10001
 HEALTHCHECK --interval=15s --timeout=5s --retries=4 CMD ["wget","-q","-O","/dev/null","http://127.0.0.1:18787/healthz"]
-ENTRYPOINT ["/usr/local/bin/relaypilot"]
+ENTRYPOINT ["/usr/local/bin/relaypilot","--init-data"]
 CMD ["--container","--dir=/data"]

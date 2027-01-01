@@ -1,7 +1,7 @@
 name: relaypilot
 services:
   relaypilot:
-    image: ghcr.io/tim4431/relaypilot:0.2.0
+    image: ghcr.io/tim4431/relaypilot:0.3.0
     command:
       - --container
       - --dir=/data
